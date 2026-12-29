@@ -4,7 +4,7 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from elasticity.estimate import estimate, windows
+from elasticity.estimate import estimate, log_did, windows
 from elasticity.events import PriceEvent, price_events
 
 CHANGE = pd.Timestamp("2025-03-01")
@@ -42,6 +42,17 @@ class Estimate(unittest.TestCase):
     def test_no_effect_gives_an_elasticity_near_zero(self):
         result = estimate(synthetic(effect=0.0), EVENT)
         self.assertLess(abs(result["elasticity"]), 0.15)
+
+    def test_a_change_in_habit_mix_alone_has_no_effect(self):
+        # Only habitual users renew. More first-timers lower the raw rate from 2/3 to 1/3.
+        before = pd.DataFrame({"habit": ["0", "4+", "4+"], "renewed": [0, 1, 1]})
+        after = pd.DataFrame({"habit": ["0", "0", "4+"], "renewed": [0, 0, 1]})
+        control = pd.DataFrame({"habit": ["0", "4+"], "renewed": [0, 1]})
+        did, rates = log_did({
+            "treated_before": before, "treated_after": after,
+            "control_before": control, "control_after": control})
+        self.assertAlmostEqual(rates["treated_after"], 2 / 3)
+        self.assertAlmostEqual(did, 0.0)
 
     def test_planted_effect_is_recovered(self):
         # a 25% price cut that lifts renewal by 20%: elasticity = log(1.2) / log(149 / 199)

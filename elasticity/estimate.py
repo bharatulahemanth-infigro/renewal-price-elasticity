@@ -56,7 +56,7 @@ def log_did(cells: dict[str, pd.DataFrame]) -> tuple[float, dict[str, float]]:
     reference = habit_mix(cells["treated_before"])
     rates = {
         "treated_before": reweighted_rate(cells["treated_before"], reference),
-        "treated_after": reweighted_rate(cells["treated_after"], habit_mix(cells["treated_after"])),
+        "treated_after": reweighted_rate(cells["treated_after"], reference),
         "control_before": reweighted_rate(cells["control_before"], reference),
         "control_after": reweighted_rate(cells["control_after"], reference),
     }
