@@ -53,6 +53,13 @@ in many first-time buyers, the raw renewal rate falls even when each kind of use
 
 A result is marked **steady** when the first and second halves of the after window point the same way.
 
+A **placebo** check guards against a quiet failure of the method. The estimate is read again on a fake change
+one window before the real one, when no price moved, with the same cells and the same habit mix. If the treated
+product and its control were already drifting apart, the fake change shows an effect, and the real elasticity
+cannot be trusted. The fake result is divided by `log(price_after / price_before)` so it reads as an
+elasticity; the placebo **passes** when it is within ±0.25. A placebo that cannot be read (for example, no data
+that far back) does not pass. The result has `placebo_elasticity` and `placebo_pass`, and the table shows both.
+
 An elasticity of **−0.5** means a 10% price rise lowers the renewal rate by about 5%.
 
 ## Layout

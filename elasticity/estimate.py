@@ -25,6 +25,8 @@ from .events import PriceEvent
 from .matching import habit_mix, reweighted_rate
 
 LANGUAGES = ("Telugu", "Tamil")
+# A placebo passes when its elasticity is within this distance of zero.
+PLACEBO_TOLERANCE = 0.25
 
 
 def control_language(language: str) -> str:
@@ -74,6 +76,7 @@ def estimate(df: pd.DataFrame, event: PriceEvent) -> dict:
     price_move = math.log(event.price_after / event.price_before)
     elasticity = did / price_move if price_move else float("nan")
     early, late = halves(df, event)
+    placebo_elasticity, placebo_pass = placebo(df, event)
     return {
         "event": event.name,
         "language": event.language,
@@ -88,6 +91,8 @@ def estimate(df: pd.DataFrame, event: PriceEvent) -> dict:
         "elasticity_early": early,
         "elasticity_late": late,
         "steady": steady(early, late),
+        "placebo_elasticity": placebo_elasticity,
+        "placebo_pass": placebo_pass,
     }
 
 
@@ -102,6 +107,17 @@ def halves(df: pd.DataFrame, event: PriceEvent) -> tuple[float, float]:
         did, _ = log_did(part)
         out.append(did / math.log(event.price_after / event.price_before))
     return out[0], out[1]
+
+
+def placebo(df: pd.DataFrame, event: PriceEvent) -> tuple[float, bool]:
+    """The elasticity a fake change one window early would show, and whether it is within the tolerance.
+      
+    Read exactly like the real change; a placebo that cannot be read (NaN) does not pass."""
+    placebo_date = event.change_date - pd.DateOffset(months=event.window_months)
+    did, _ = log_did(windows(df, event, placebo_date))
+    price_move = math.log(event.price_after / event.price_before)
+    elasticity = did / price_move if price_move else float("nan")
+    return elasticity, not math.isnan(elasticity) and abs(elasticity) <= PLACEBO_TOLERANCE
 
 
 def steady(early: float, late: float) -> bool:
